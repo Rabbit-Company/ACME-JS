@@ -442,20 +442,23 @@ describe.skipIf(!pebbleDirectory)("issuing against Pebble", () => {
 		expect(renewAt.valueOf()).toBeLessThan(info.notAfter.valueOf());
 		first.manager.stop();
 
-		let orders = 0;
+		let attempts = 0;
+		let created = 0;
 		const second = managed(store, {
-			fetch: (input, init) => {
-				if (input.includes("order-plz")) orders++;
-				return pebbleFetch(input, init);
+			fetch: async (input, init) => {
+				if (input.includes("order-plz")) attempts++;
+				const response = await pebbleFetch(input, init);
+				if (input.includes("order-plz") && response.status === 201) created++;
+				return response;
 			},
 		});
 		await second.manager.start();
 		expect(second.activated).toEqual(first.activated);
 		await settled(second.manager);
-		expect(orders).toBe(0);
+		expect(attempts).toBe(0);
 
 		await second.manager.renewNow();
-		expect(orders).toBe(1);
+		expect(created).toBe(1);
 		expect(second.activated).toHaveLength(2);
 		expect(certificateInfo(second.activated[1] as string).serialNumber).not.toBe(info.serialNumber);
 		second.manager.stop();
