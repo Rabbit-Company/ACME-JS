@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.1] - 2026-12-25
+
+### Fixed
+
+- `reuseKey` of `CertificateManager` keeps the key of the stored certificate also after it expired or when the identifiers changed, so a DANE TLSA record for the key stays valid. Issuance stops with an error when the stored key does not belong to the stored certificate, instead of switching to a new key.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

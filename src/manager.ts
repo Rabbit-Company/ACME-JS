@@ -67,7 +67,11 @@ export interface CertificateManagerOptions {
 	checkDns?: boolean | DnsCheckOptions;
 	/** Type of new certificate keys. Defaults to P-256. Let's Encrypt's `mtcshortlived` profile needs `ML-DSA-44`. */
 	keyType?: KeyType;
-	/** Keep the private key of the current certificate on renewal, for example for DANE TLSA records. */
+	/**
+	 * Keep the private key of the stored certificate on renewal, for example for DANE TLSA records. The key is kept
+	 * even after the certificate expired or when the identifiers changed. Issuance stops with an error when the stored
+	 * key does not belong to the stored certificate, instead of switching to a new key.
+	 */
 	reuseKey?: boolean;
 	/** Certificate profile. */
 	profile?: string;
@@ -414,6 +418,7 @@ export class CertificateManager {
 		this.#renewing = true;
 
 		try {
+			const privateKey = await this.#reusableKey(current);
 			const client = await this.#accountClient();
 			options.log?.(`Requesting a certificate for ${options.identifiers.join(", ")}`);
 			const issued = await client.issue({
@@ -425,7 +430,7 @@ export class CertificateManager {
 				...(options.checkDns && { checkDns: options.checkDns }),
 				...(options.keyType && { keyType: options.keyType }),
 				...(options.profile && { profile: options.profile }),
-				...(options.reuseKey && current && { privateKey: current.stored.privateKey }),
+				...(privateKey && { privateKey }),
 				...(current && { replaces: current.stored.certificate }),
 			});
 			if (this.#stopped) return;
@@ -435,6 +440,22 @@ export class CertificateManager {
 		} finally {
 			this.#renewing = false;
 		}
+	}
+
+	/** The key to keep when `reuseKey` is on: the key of the stored certificate, even when it expired or covers other names. */
+	async #reusableKey(current: ValidCertificate | null): Promise<KeyInput | undefined> {
+		if (!this.#options.reuseKey) return undefined;
+		if (current) return current.stored.privateKey;
+
+		const stored = await this.#options.store.loadCertificate();
+		if (!stored) return undefined;
+
+		const matches = await certificateMatchesKey(stored.certificate, stored.privateKey).catch(() => false);
+		if (!matches)
+			throw new Error("The stored private key does not belong to the stored certificate, so reuseKey cannot keep it. Fix or remove the stored certificate.");
+		this.#options.log?.("Keeping the private key of the stored certificate, which is expired or covers other names");
+
+		return stored.privateKey;
 	}
 
 	/** Activate a certificate left pending by a restart between `beforeActivate` and saving it. */

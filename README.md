@@ -124,7 +124,7 @@ await manager.start();
 
 `start` activates a stored certificate that is still valid right away and checks the rest in the background. `status` tells the state, expiry, renewal time, last error and next check. `renewNow` renews at once and `retry` checks again without waiting for the retry delay. Timers do not keep the process alive.
 
-`beforeActivate` runs before a new certificate is used, for example to publish a DANE TLSA record for its key, and keeps the old certificate when it throws. When the store also has `loadPendingCertificate`, `savePendingCertificate` and `clearPendingCertificate`, a certificate issued just before a restart is finished after it instead of being ordered again. `afterActivate` runs afterwards, for example to remove the old record, `reuseKey` keeps the key across renewals and `reconcile` runs on every check that keeps the current certificate.
+`beforeActivate` runs before a new certificate is used, for example to publish a DANE TLSA record for its key, and keeps the old certificate when it throws. When the store also has `loadPendingCertificate`, `savePendingCertificate` and `clearPendingCertificate`, a certificate issued just before a restart is finished after it instead of being ordered again. `afterActivate` runs afterwards, for example to remove the old record, `reuseKey` keeps the key across renewals, also after the certificate expired, and `reconcile` runs on every check that keeps the current certificate.
 
 ## Other certificate authorities
 

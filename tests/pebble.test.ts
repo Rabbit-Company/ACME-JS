@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from "bun:test";
 import { Resolver } from "node:dns/promises";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -483,6 +483,27 @@ describe.skipIf(!pebbleDirectory)("issuing against Pebble", () => {
 		expect(store.certificate.privateKey).toBe(before.privateKey);
 		expect(store.certificate.certificate).not.toBe(before.certificate);
 		reused.manager.stop();
+	}, 60_000);
+
+	test("the manager keeps the key of an expired certificate when asked", async () => {
+		const store = new MemoryStore();
+		const key = await generateKey();
+		const expired = await selfSigned({ key, subject: "CN = managed.example.net", altNames: "DNS:managed.example.net", days: 1 });
+		store.certificate = { certificate: expired, privateKey: key };
+		setSystemTime(new Date(Date.now() + 3 * 86_400_000));
+		try {
+			const reused = managed(store, { reuseKey: true });
+			await reused.manager.start();
+			expect(reused.activated).toHaveLength(0);
+			await settled(reused.manager);
+			reused.manager.stop();
+		} finally {
+			setSystemTime();
+		}
+
+		expect(store.certificate.certificate).not.toBe(expired);
+		expect(store.certificate.privateKey).toBe(key);
+		expect(await certificateMatchesKey(store.certificate.certificate, key)).toBe(true);
 	}, 60_000);
 
 	test("the manager keeps the old certificate when beforeActivate fails and finishes it after a restart", async () => {

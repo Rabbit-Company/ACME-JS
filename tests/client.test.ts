@@ -371,7 +371,7 @@ describe("resilience", () => {
 });
 
 describe("certificate manager", () => {
-	const manager = (store: MemoryStore, errors: { error: unknown; retryAt: Date }[]) =>
+	const manager = (store: MemoryStore, errors: { error: unknown; retryAt: Date }[], extra: { reuseKey?: boolean } = {}) =>
 		new CertificateManager({
 			identifiers: ["example.com"],
 			directoryUrl: ca.directoryUrl,
@@ -380,6 +380,7 @@ describe("certificate manager", () => {
 			setChallenge: () => undefined,
 			onCertificate: () => undefined,
 			onError: (error, retryAt) => errors.push({ error, retryAt }),
+			...extra,
 		});
 
 	const waitFor = async (condition: () => boolean) => {
@@ -404,6 +405,24 @@ describe("certificate manager", () => {
 		expect((errors[0]?.retryAt.valueOf() ?? 0) - Date.now()).toBeGreaterThan(7_100_000);
 		expect(managed.status.state).toBe("failed");
 		expect(store.account?.url).toStartWith(`${ca.url}/acct/`);
+	});
+
+	test.skipIf(!opensslAvailable)("stops instead of switching keys when the stored key does not belong to the stored certificate", async () => {
+		const store = new MemoryStore();
+		const certificate = await selfSigned({ key: await generateKey(), subject: "CN = old.example.com", altNames: "DNS:old.example.com" });
+		store.certificate = { certificate, privateKey: await generateKey() };
+		const orders = ca.hits.get("/new-order") ?? 0;
+		const errors: { error: unknown; retryAt: Date }[] = [];
+		const managed = manager(store, errors, { reuseKey: true });
+		await managed.start();
+		await waitFor(() => errors.length === 1);
+		managed.stop();
+
+		expect((errors[0]?.error as Error).message).toContain("does not belong to the stored certificate");
+		expect(managed.status.state).toBe("failed");
+		expect(store.account).toBeNull();
+		expect(ca.hits.get("/new-order") ?? 0).toBe(orders);
+		expect(store.certificate.certificate).toBe(certificate);
 	});
 
 	test("creates a new account when the stored one no longer exists", async () => {

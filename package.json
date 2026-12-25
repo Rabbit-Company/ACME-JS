@@ -1,6 +1,6 @@
 {
 	"name": "@rabbit-company/acme",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Lightweight ACME client for Let's Encrypt and other certificate authorities, built on Web Crypto with no dependencies",
 	"main": "./module/acme.js",
 	"types": "./module/acme.d.ts",
