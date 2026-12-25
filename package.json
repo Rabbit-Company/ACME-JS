@@ -1,0 +1,52 @@
+{
+	"name": "@rabbit-company/acme",
+	"version": "1.0.0",
+	"description": "Lightweight ACME client for Let's Encrypt and other certificate authorities, built on Web Crypto with no dependencies",
+	"main": "./module/acme.js",
+	"types": "./module/acme.d.ts",
+	"exports": {
+		".": {
+			"types": "./module/acme.d.ts",
+			"default": "./module/acme.js"
+		}
+	},
+	"type": "module",
+	"sideEffects": false,
+	"homepage": "https://github.com/Rabbit-Company/ACME-JS",
+	"funding": "https://rabbit-company.com/donation",
+	"author": "Rabbit Company <info@rabbit-company.com>",
+	"license": "MIT",
+	"private": false,
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"build": "bun run build.ts",
+		"test": "bun test",
+		"typecheck": "tsc --noEmit"
+	},
+	"files": [
+		"module/*.js",
+		"module/*.d.ts"
+	],
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Rabbit-Company/ACME-JS.git"
+	},
+	"keywords": [
+		"acme",
+		"letsencrypt",
+		"lets-encrypt",
+		"certificate",
+		"tls",
+		"ssl",
+		"x509",
+		"rfc8555",
+		"dns-01",
+		"http-01"
+	],
+	"devDependencies": {
+		"@types/bun": "latest",
+		"typescript": "^5.9.3"
+	}
+}

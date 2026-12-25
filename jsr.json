@@ -1,0 +1,10 @@
+{
+	"name": "@rabbit-company/acme",
+	"version": "1.0.0",
+	"exports": {
+		".": "./src/acme.ts"
+	},
+	"publish": {
+		"include": ["LICENSE", "README.md", "src/**/*.ts"]
+	}
+}
